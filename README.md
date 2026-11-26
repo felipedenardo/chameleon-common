@@ -40,8 +40,8 @@ cache, métricas — para que cada serviço só escreva a própria regra de neg�
 | pacote | o que entrega |
 |---|---|
 | `pkg/httpserver` | `*http.Server` padrão: recovery, request logger, limite de corpo, security headers, métricas, Swagger opcional e `/health` |
-| `pkg/middleware` | autenticação de usuário (RS256 + revogação), papel, permissão, contexto do estabelecimento, cadastro de cliente da sessão, token de serviço, security headers |
-| `pkg/security` | assinatura e validação do token de serviço (RSA), carga de chaves PEM, verificador de revogação no Redis |
+| `pkg/middleware` | autenticação de usuário (RS256 + revogação), papel, permissão, contexto do estabelecimento, cadastro de cliente da sessão, comprovante de exclusão da conta, token de serviço, security headers |
+| `pkg/security` | assinatura e validação do token de serviço (RSA) e do comprovante de exclusão da conta, carga de chaves PEM, verificador de revogação no Redis |
 | `pkg/servicecall` | chamada a outro serviço: assina o token de serviço (quem chama e o destino), timeout, circuit breaker por destino, `ErrUnavailable` para "fora do ar" |
 | `pkg/messaging/consumer` | laço de leitura de uma fila SQS: espera longa, espera crescente na falha passageira, recusa permanente, confirmações em lote |
 | `pkg/messaging/outbox` | relay do outbox transacional: lê, envia em lote e marca publicados e recusados (`FAILED`), uma escrita por desfecho |
@@ -92,7 +92,7 @@ tenant.GET("/stats", middleware.RequirePermission("dashboard.read"), handler)
 
 - **Os três parâmetros são obrigatórios.** A função entra em pânico no boot se algum vier nil: autorização pela metade precisa ser impossível de montar. (Uma versão anterior aceitava nil, e seis serviços subiram sem revogação — deslogar não deslogava.)
 - **Revogação** (escrita pelo auth-api, lida aqui): blacklist do `jti` (logout de um dispositivo) e `token_version` do usuário (derruba todas as sessões). Se o Redis não responder, a requisição passa e a métrica `auth_revocation_check_degraded_total` sobe — cache fora custa segurança temporária, não disponibilidade, e a métrica é o alarme.
-- **Versão ausente recusa.** O auth garante a chave `auth:token_version:<id>` a cada token que emite; com o Redis respondendo e a chave ausente (o auth a apagou por não conseguir publicar uma revogação, o Redis perdeu dados, alguém a apagou), `GetUserTokenVersion` devolve `security.ErrTokenVersionUnknown` e o middleware responde 401. O web renova a sessão e o auth regrava a chave a partir do Postgres. Depois de uma perda do Redis, cada sessão paga uma renovação a mais.
+- **Versão ausente recusa.** O auth garante a chave `auth:token_version:<id>` a cada token que emite; com o Redis respondendo e a chave ausente (o auth a apagou por não conseguir publicar uma revogação, o Redis perdeu dados, alguém a apagou), `GetUserTokenVersion` devolve `security.ErrTokenVersionUnknown` e o middleware responde 401. A sessão volta a passar quando é renovada (refresh): o auth lê a versão do Postgres e regrava a chave. Depois de uma perda do Redis, cada sessão paga uma renovação a mais.
 - **`RequireEstablishmentContext`**: o `establishment_id` do token tem que ser o da rota; o admin da plataforma (`*` ou `platform.*`) atua em qualquer unidade.
 - **`RequirePermission`** aceita igualdade exata e curingas (`*`, `appointments.*`); `RequireRole` para perfil fixo (`owner`).
 - Leitura do contexto no handler: `middleware.RequireUserID(c)` (o login: quem age, o profissional), `RequireCustomerID(c)` (o cliente das rotas "meus agendamentos", "minha assinatura": o cadastro dele na barbearia, claim `customer_id`; sem o claim, vale o `sub`), `RequireEstablishmentID(c)`, `RequireUUIDParam(c, "id")`.
@@ -114,6 +114,28 @@ stock := tenant.Group("/products", middleware.RequireModule("inventory"))
 - `RequireModule(m)`: módulo fora do plano → **403** `module_not_in_plan`.
 - Passam sempre: admin da plataforma, token **sem** a situação (sem unidade, emitido com o billing fora do ar, ou de unidade que o billing não conhece) e situação desconhecida. Bloquear por falta de dado derrubaria quem paga.
 - O `code` é o que o web usa para mandar a pessoa a "Plano suspenso", "Escolha seu plano" ou "Não incluído no seu plano".
+
+### Exclusão da conta: comprovante nas rotas `/me/forget`
+
+As rotas que apagam o dado da própria pessoa exigem, além da sessão, o
+comprovante de que ela confirmou a exclusão no auth (senha ou Google). O
+comprovante é um JWT curto assinado com a chave **privada** do token de
+usuário, que só o auth tem, e conferido com a pública que todo serviço já
+carrega — nenhuma chamada a mais.
+
+```go
+// auth-api, ao confirmar a exclusão (deletion/check): devolve o comprovante
+proof, err := security.SignAccountDeletionProof(userTokenPrivateKey, userID)
+
+// cada serviço, na rota /me/forget, depois do AuthMiddleware
+api.POST("/me/forget", auth, middleware.RequireAccountDeletionProof(userTokenPublicKey), handler.Forget)
+```
+
+- Cabeçalho `X-Account-Deletion` (`middleware.AccountDeletionHeader`), ao lado do `Authorization`.
+- Contrato: RS256, `typ: "deletion"`, `sub` com o id da pessoa (o login), 10 minutos (`security.AccountDeletionProofTTL`).
+- Recusa com **403** `{"code": "account_deletion_unconfirmed"}` o comprovante ausente, vencido, sem validade, de outra pessoa (`sub` diferente do da sessão), de outro tipo ou assinado com outra chave. Sem sessão no contexto, 401.
+- Comprovante e sessão não trocam de lugar: o `AuthMiddleware` só aceita `typ=access`, e o comprovante só `typ=deletion`.
+- Chave nula quebra o boot.
 
 ## Token de serviço (chamada interna)
 
