@@ -9,23 +9,33 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+// ServiceTokenTTL é a vida do token de serviço.
+const ServiceTokenTTL = 2 * time.Minute
+
 // SignServiceToken minta um token curto (claim typ=service) assinado com a
 // chave PRIVADA RSA do serviço chamador — a credencial pra chamada
-// service-to-service. subject identifica o serviço chamador (ex.: nome do
-// serviço), e é o que o lado que recebe usa pra escolher a chave pública
-// correspondente. Validado por middleware.ServiceTokenMiddleware.
-func SignServiceToken(privateKey *rsa.PrivateKey, subject string) (string, error) {
+// service-to-service. Validado por middleware.ServiceTokenMiddleware.
+//
+// subject (sub) é o serviço que chama: o lado que recebe escolhe por ele a
+// chave pública. audience (aud) é o serviço chamado, e só ele aceita o token:
+// sem o aud, quem recebesse uma chamada poderia repetir o mesmo token, nos 2
+// minutos de vida dele, contra outro serviço que confia em quem chamou.
+func SignServiceToken(privateKey *rsa.PrivateKey, subject, audience string) (string, error) {
 	// Sem esta guarda o rsa entra em pânico com a chave nula, no meio da
 	// requisição, em vez de devolver erro para quem chama.
 	if privateKey == nil {
 		return "", fmt.Errorf("sign service token for %s: private key not loaded", subject)
 	}
+	if subject == "" || audience == "" {
+		return "", fmt.Errorf("sign service token: subject (%q) and audience (%q) are required", subject, audience)
+	}
 	now := time.Now()
 	claims := jwt.MapClaims{
 		"typ": "service",
 		"sub": subject,
+		"aud": audience,
 		"iat": now.Unix(),
-		"exp": now.Add(2 * time.Minute).Unix(),
+		"exp": now.Add(ServiceTokenTTL).Unix(),
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodRS256, claims).SignedString(privateKey)
 }

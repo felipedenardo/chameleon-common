@@ -31,21 +31,31 @@ var ErrUnavailable = errors.New("service unavailable")
 type Caller struct {
 	name       string
 	subject    string
+	audience   string
 	baseURL    string
 	privateKey *rsa.PrivateKey
 	httpClient *http.Client
 	cb         *circuitbreaker.CircuitBreaker
 }
 
-// New monta o Caller de um destino. name nomeia o breaker e os erros;
+// New monta o Caller de um destino. name nomeia o breaker e os erros.
 // subject é o "sub" do token, o serviço que chama, e precisa bater com a chave
-// pública que o destino tem no seu mapa de confiança. O breaker segue o padrão
-// do ecossistema: cinco falhas seguidas abrem o circuito, e um teste por vez
+// pública que o destino tem no seu mapa de confiança. audience é o "aud", o
+// nome do serviço destino, o mesmo que ele passa ao ServiceTokenMiddleware
+// (ex.: "chameleon-establishment-api"). O breaker segue o padrão do
+// ecossistema: cinco falhas seguidas abrem o circuito, e um teste por vez
 // decide reabrir.
-func New(name, subject, baseURL string, privateKey *rsa.PrivateKey, timeout time.Duration) *Caller {
+//
+// subject ou audience vazios quebram o boot: todas as chamadas seriam
+// recusadas pelo destino.
+func New(name, subject, audience, baseURL string, privateKey *rsa.PrivateKey, timeout time.Duration) *Caller {
+	if strings.TrimSpace(subject) == "" || strings.TrimSpace(audience) == "" {
+		panic(fmt.Sprintf("servicecall.New(%s): subject (%q) e audience (%q) são obrigatórios", name, subject, audience))
+	}
 	return &Caller{
 		name:       name,
 		subject:    subject,
+		audience:   audience,
 		baseURL:    strings.TrimRight(baseURL, "/"),
 		privateKey: privateKey,
 		httpClient: &http.Client{Timeout: timeout},
@@ -93,7 +103,7 @@ func (c *Caller) Do(ctx context.Context, method, path string, payload any) (int,
 }
 
 func (c *Caller) send(ctx context.Context, method, path string, payload any) (int, []byte, error) {
-	token, err := security.SignServiceToken(c.privateKey, c.subject)
+	token, err := security.SignServiceToken(c.privateKey, c.subject, c.audience)
 	if err != nil {
 		return 0, nil, err
 	}

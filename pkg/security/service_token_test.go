@@ -22,12 +22,13 @@ func newKey(t *testing.T) *rsa.PrivateKey {
 }
 
 // O token de serviço é o contrato com o ServiceTokenMiddleware de quem recebe:
-// RS256, typ=service, o nome de quem chama no sub, e vida de 2 minutos.
+// RS256, typ=service, o nome de quem chama no sub, o de quem é chamado no aud,
+// e vida de 2 minutos.
 func TestSignServiceToken_AssinaRS256ComOContrato(t *testing.T) {
 	key := newKey(t)
 	before := time.Now().Unix()
 
-	raw, err := SignServiceToken(key, "chameleon-purchase-api")
+	raw, err := SignServiceToken(key, "chameleon-purchase-api", "chameleon-inventory-api")
 	require.NoError(t, err)
 
 	token, err := jwt.Parse(raw, func(*jwt.Token) (any, error) { return &key.PublicKey, nil })
@@ -36,6 +37,7 @@ func TestSignServiceToken_AssinaRS256ComOContrato(t *testing.T) {
 	claims := token.Claims.(jwt.MapClaims)
 	require.Equal(t, "service", claims["typ"])
 	require.Equal(t, "chameleon-purchase-api", claims["sub"])
+	require.Equal(t, "chameleon-inventory-api", claims["aud"])
 	iat, exp := int64(claims["iat"].(float64)), int64(claims["exp"].(float64))
 	require.GreaterOrEqual(t, iat, before)
 	require.Equal(t, int64(120), exp-iat, "vida de 2 minutos")
@@ -44,7 +46,7 @@ func TestSignServiceToken_AssinaRS256ComOContrato(t *testing.T) {
 // Assinado com a chave de um serviço, não vale contra a de outro: é o que
 // impede um serviço comprometido de falar em nome de outro.
 func TestSignServiceToken_NaoValeContraAChaveDeOutroServico(t *testing.T) {
-	raw, err := SignServiceToken(newKey(t), "chameleon-sales-api")
+	raw, err := SignServiceToken(newKey(t), "chameleon-sales-api", "chameleon-inventory-api")
 	require.NoError(t, err)
 
 	other := newKey(t)
@@ -54,8 +56,20 @@ func TestSignServiceToken_NaoValeContraAChaveDeOutroServico(t *testing.T) {
 }
 
 func TestSignServiceToken_SemChaveEErro(t *testing.T) {
-	_, err := SignServiceToken(nil, "chameleon-sales-api")
+	_, err := SignServiceToken(nil, "chameleon-sales-api", "chameleon-inventory-api")
 
+	require.Error(t, err)
+}
+
+// Token sem quem chama ou sem destino seria recusado do outro lado; o erro sai
+// aqui, com os dois nomes, em vez de um 401 sem explicação.
+func TestSignServiceToken_SemSubjectOuSemAudienceEErro(t *testing.T) {
+	key := newKey(t)
+
+	_, err := SignServiceToken(key, "", "chameleon-inventory-api")
+	require.Error(t, err)
+
+	_, err = SignServiceToken(key, "chameleon-sales-api", "")
 	require.Error(t, err)
 }
 

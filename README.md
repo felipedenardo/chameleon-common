@@ -42,7 +42,7 @@ cache, métricas — para que cada serviço só escreva a própria regra de neg�
 | `pkg/httpserver` | `*http.Server` padrão: recovery, request logger, limite de corpo, security headers, métricas, Swagger opcional e `/health` |
 | `pkg/middleware` | autenticação de usuário (RS256 + revogação), papel, permissão, contexto do estabelecimento, cadastro de cliente da sessão, token de serviço, security headers |
 | `pkg/security` | assinatura e validação do token de serviço (RSA), carga de chaves PEM, verificador de revogação no Redis |
-| `pkg/servicecall` | chamada a outro serviço: assina o token de serviço, timeout, circuit breaker por destino, `ErrUnavailable` para "fora do ar" |
+| `pkg/servicecall` | chamada a outro serviço: assina o token de serviço (quem chama e o destino), timeout, circuit breaker por destino, `ErrUnavailable` para "fora do ar" |
 | `pkg/messaging/consumer` | laço de leitura de uma fila SQS: espera longa, espera crescente na falha passageira, recusa permanente, confirmações em lote |
 | `pkg/messaging/outbox` | relay do outbox transacional: lê, envia em lote e marca publicados e recusados (`FAILED`), uma escrita por desfecho |
 | `pkg/messaging/queuedepth` | profundidade da fila e da DLQ para os alertas (`chameleon_sqs_messages`) |
@@ -121,26 +121,35 @@ stock := tenant.Group("/products", middleware.RequireModule("inventory"))
 sequenceDiagram
     participant A as serviço chamador
     participant B as serviço chamado
-    A->>A: SignServiceToken(chave PRIVADA de A, sub="chameleon-a-api")<br/>JWT RS256, typ=service, 2 min
+    A->>A: SignServiceToken(chave PRIVADA de A, sub="chameleon-a-api", aud="chameleon-b-api")<br/>JWT RS256, typ=service, 2 min
     A->>B: GET /internal/... Authorization: Bearer
     B->>B: lê o sub SEM validar ainda
     B->>B: sub está no mapa de confiança? (não = recusa)
-    B->>B: valida a assinatura com a chave PÚBLICA de A, e typ=service
+    B->>B: valida a assinatura com a chave PÚBLICA de A, exp, typ=service
+    B->>B: aud é exatamente "chameleon-b-api"? (não = recusa)
     B-->>A: resposta
 ```
 
 ```go
-// quem chama
-token, _ := security.SignServiceToken(privateKey, "chameleon-meu-servico")
+// quem chama (normalmente pelo servicecall, abaixo)
+token, _ := security.SignServiceToken(privateKey, "chameleon-meu-servico", "chameleon-outro-servico")
 
-// quem recebe
+// quem recebe: o próprio nome e em quem confia
 trusted := map[string]*rsa.PublicKey{"chameleon-outro-servico": outroPublicKey}
-internal := api.Group("/internal", middleware.ServiceTokenMiddleware(trusted))
+internal := api.Group("/internal", middleware.ServiceTokenMiddleware("chameleon-meu-servico", trusted))
 ```
 
 Cada serviço tem o seu par de chaves (`make service-keys` no `chameleon-stack`).
 Um `sub` fora do mapa é recusado mesmo com assinatura válida contra outra chave;
 token de usuário nunca serve no lugar do de serviço (`typ` diferente).
+
+**Destinatário (`aud`).** O token leva o nome do serviço chamado, e o
+middleware recusa token sem `aud`, com `aud` de outro serviço ou com mais de um
+destino ("service token for another service"). Sem isso, quem recebesse uma
+chamada poderia repetir o token, nos 2 minutos de vida dele, contra outro
+serviço que confia no mesmo chamador. O nome é o mesmo dos dois lados: o
+`servicehttp.Subject` de cada serviço (`chameleon-<serviço>-api`). Nome vazio
+no `ServiceTokenMiddleware` quebra o boot. Token sem `exp` também é recusado.
 
 ## Chamar outro serviço: servicecall
 
@@ -148,7 +157,9 @@ O lado de quem chama do token de serviço. Um `Caller` por destino, guardado no
 client de infra do serviço:
 
 ```go
-caller := servicecall.New("inventory-api-products", "chameleon-purchase-api", baseURL, privateKey, 3*time.Second)
+// nome do breaker, quem chama (sub), o destino (aud), endereço, chave, teto
+caller := servicecall.New("inventory-api-products", "chameleon-purchase-api", "chameleon-inventory-api",
+    baseURL, privateKey, 3*time.Second)
 
 status, body, err := caller.Do(ctx, http.MethodGet, "/api/v1/internal/"+id+"/products?product_ids=...", nil)
 switch {
@@ -162,6 +173,22 @@ products, err := servicecall.Decode[[]product](body) // lê o "data" do envelope
 Só transporte e 5xx contam como falha para o circuit breaker; um 4xx volta como
 resposta e não abre o circuito. Quem traduz o status para as sentinelas da
 porta do domínio (recusa × fora do ar) é o client de infra de cada serviço.
+
+O destino (`aud`) é fixo por `Caller`: um client de infra fala sempre com o
+mesmo serviço. Nos serviços, o `servicehttp.New` (o embrulho que já fixa o
+`Subject`) recebe o destino logo depois do nome do breaker:
+
+```go
+// internal/infra/servicehttp
+func New(name, audience, baseURL string, privateKey *rsa.PrivateKey, timeout time.Duration) *servicecall.Caller {
+    return servicecall.New(name, Subject, audience, baseURL, privateKey, timeout)
+}
+
+// no client de infra
+caller := servicehttp.New("inventory-api-products", "chameleon-inventory-api", baseURL, privateKey, requestTimeout)
+```
+
+`subject` ou `audience` vazios no `servicecall.New` quebram o boot.
 
 ## Filas: consumidor, outbox e profundidade
 

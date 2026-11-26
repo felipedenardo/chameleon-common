@@ -22,9 +22,10 @@ func newKey(t *testing.T) *rsa.PrivateKey {
 	return key
 }
 
-// O destino decide em quem confia pelo subject do token: quem chama assina com
-// o próprio nome.
-func TestDo_AssinaComOSubjectDeQuemChama(t *testing.T) {
+// O destino decide em quem confia pelo subject do token, e só aceita o token
+// que tem o nome dele no aud: quem chama assina com o próprio nome e com o do
+// destino.
+func TestDo_AssinaComOSubjectDeQuemChamaEOAudienceDoDestino(t *testing.T) {
 	key := newKey(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -33,12 +34,15 @@ func TestDo_AssinaComOSubjectDeQuemChama(t *testing.T) {
 		subject, err := token.Claims.GetSubject()
 		require.NoError(t, err)
 		require.Equal(t, "chameleon-purchase-api", subject)
+		audience, err := token.Claims.GetAudience()
+		require.NoError(t, err)
+		require.Equal(t, jwt.ClaimStrings{"chameleon-inventory-api"}, audience)
 		require.Equal(t, "/base/api/v1/x", r.URL.Path)
 		_, _ = w.Write([]byte(`{"data":{"ok":true}}`))
 	}))
 	defer server.Close()
 
-	status, body, err := New("x", "chameleon-purchase-api", server.URL+"/base/", key, time.Second).Do(context.Background(), http.MethodGet, "/api/v1/x", nil)
+	status, body, err := New("x", "chameleon-purchase-api", "chameleon-inventory-api", server.URL+"/base/", key, time.Second).Do(context.Background(), http.MethodGet, "/api/v1/x", nil)
 
 	require.NoError(t, err)
 	require.Equal(t, http.StatusOK, status)
@@ -56,7 +60,7 @@ func TestDo_EnviaOCorpoComoJSON(t *testing.T) {
 	}))
 	defer server.Close()
 
-	status, _, err := New("x", "s", server.URL, newKey(t), time.Second).Do(context.Background(), http.MethodPost, "/", map[string]int{"a": 1})
+	status, _, err := New("x", "s", "d", server.URL, newKey(t), time.Second).Do(context.Background(), http.MethodPost, "/", map[string]int{"a": 1})
 
 	require.NoError(t, err)
 	require.Equal(t, http.StatusCreated, status)
@@ -71,7 +75,7 @@ func TestDo_4xxVoltaComoResposta(t *testing.T) {
 		w.WriteHeader(http.StatusUnauthorized)
 	}))
 	defer server.Close()
-	caller := New("x", "s", server.URL, newKey(t), time.Second)
+	caller := New("x", "s", "d", server.URL, newKey(t), time.Second)
 
 	for range 10 {
 		status, _, err := caller.Do(context.Background(), http.MethodGet, "/", nil)
@@ -87,7 +91,7 @@ func TestDo_5xxEIndisponivel(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, _, err := New("x", "s", server.URL, newKey(t), time.Second).Do(context.Background(), http.MethodGet, "/", nil)
+	_, _, err := New("x", "s", "d", server.URL, newKey(t), time.Second).Do(context.Background(), http.MethodGet, "/", nil)
 
 	require.ErrorIs(t, err, ErrUnavailable)
 }
@@ -96,7 +100,7 @@ func TestDo_DestinoForaDoArEIndisponivel(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	server.Close()
 
-	_, _, err := New("x", "s", server.URL, newKey(t), time.Second).Do(context.Background(), http.MethodGet, "/", nil)
+	_, _, err := New("x", "s", "d", server.URL, newKey(t), time.Second).Do(context.Background(), http.MethodGet, "/", nil)
 
 	require.ErrorIs(t, err, ErrUnavailable)
 }
@@ -109,7 +113,7 @@ func TestDo_CircuitoAbertoNaoChamaEEIndisponivel(t *testing.T) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
-	caller := New("x", "s", server.URL, newKey(t), time.Second)
+	caller := New("x", "s", "d", server.URL, newKey(t), time.Second)
 
 	for range 6 {
 		_, _, err := caller.Do(context.Background(), http.MethodGet, "/", nil)
@@ -125,7 +129,7 @@ func TestDo_ChamadaAbandonadaNaoEIndisponivel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, _, err := New("x", "s", server.URL, newKey(t), time.Second).Do(ctx, http.MethodGet, "/", nil)
+	_, _, err := New("x", "s", "d", server.URL, newKey(t), time.Second).Do(ctx, http.MethodGet, "/", nil)
 
 	require.Error(t, err)
 	require.False(t, errors.Is(err, ErrUnavailable))
