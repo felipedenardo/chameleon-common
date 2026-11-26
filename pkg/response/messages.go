@@ -1,11 +1,11 @@
 package response
 
 const (
-	MsgSuccess       = "success"
-	MsgCreated       = "created successfully"
-	MsgUpdated       = "updated successfully"
-	MsgDeleted       = "deleted successfully"
-	MsgDataFetched   = "data fetched successfully"
+	MsgSuccess     = "success"
+	MsgCreated     = "created successfully"
+	MsgUpdated     = "updated successfully"
+	MsgDeleted     = "deleted successfully"
+	MsgDataFetched = "data fetched successfully"
 
 	// Mensagens de erro: chegam à tela de quem usa o sistema, então vão em
 	// português e sem detalhe técnico. O detalhe vai para o log.
