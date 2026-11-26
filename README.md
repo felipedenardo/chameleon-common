@@ -25,6 +25,7 @@ cache, métricas — para que cada serviço só escreva a própria regra de neg�
 - [Pacotes](#pacotes)
 - [Pipeline de uma requisição autenticada](#pipeline-de-uma-requisição-autenticada)
 - [Autenticação de usuário](#autenticação-de-usuário)
+- [Conferência das rotas: routecheck](#conferência-das-rotas-routecheck)
 - [Token de serviço (chamada interna)](#token-de-serviço-chamada-interna)
 - [Chamar outro serviço: servicecall](#chamar-outro-serviço-servicecall)
 - [Filas: consumidor, outbox e profundidade](#filas-consumidor-outbox-e-profundidade)
@@ -42,6 +43,7 @@ cache, métricas — para que cada serviço só escreva a própria regra de neg�
 | `pkg/httpserver` | `*http.Server` padrão: recovery, request logger, limite de corpo, security headers, métricas, Swagger opcional e `/health` |
 | `pkg/middleware` | autenticação de usuário (RS256 + revogação), papel, permissão, contexto do estabelecimento, cadastro de cliente da sessão, comprovante de exclusão da conta, token de serviço, security headers |
 | `pkg/security` | assinatura e validação do token de serviço (RSA) e do comprovante de exclusão da conta, carga de chaves PEM, verificador de revogação no Redis |
+| `pkg/routecheck` | **só em teste**: confere que rota com permissão ou papel fica sob `/:establishmentID` com `RequireEstablishmentContext` |
 | `pkg/servicecall` | chamada a outro serviço: assina o token de serviço (quem chama e o destino), timeout, circuit breaker por destino, `ErrUnavailable` para "fora do ar" |
 | `pkg/messaging/consumer` | laço de leitura de uma fila SQS: espera longa, espera crescente na falha passageira, recusa permanente, confirmações em lote |
 | `pkg/messaging/outbox` | relay do outbox transacional: lê, envia em lote e marca publicados e recusados (`FAILED`), uma escrita por desfecho |
@@ -136,6 +138,33 @@ api.POST("/me/forget", auth, middleware.RequireAccountDeletionProof(userTokenPub
 - Recusa com **403** `{"code": "account_deletion_unconfirmed"}` o comprovante ausente, vencido, sem validade, de outra pessoa (`sub` diferente do da sessão), de outro tipo ou assinado com outra chave. Sem sessão no contexto, 401.
 - Comprovante e sessão não trocam de lugar: o `AuthMiddleware` só aceita `typ=access`, e o comprovante só `typ=deletion`.
 - Chave nula quebra o boot.
+
+## Conferência das rotas: routecheck
+
+O token de conta do dono (sem unidade) carrega as permissões de dono, e quem
+barra esse token numa rota de negócio é o `RequireEstablishmentContext` com o
+`:establishmentID` da rota (sem o parâmetro, ele deixa passar). `pkg/routecheck`
+confere isso em teste, para todas as rotas do serviço de uma vez:
+
+```go
+// internal/bootstrap/routes_test.go
+var rotasForaDaUnidade = map[string]string{
+    "GET /api/v1/admin/rbac/roles": "catálogo dos papéis, igual para todas as unidades",
+}
+
+func TestRotaComPermissaoFicaNaUnidade(t *testing.T) {
+    var deps apiDeps
+    routecheck.FillNilDeps(&deps) // ponteiro e mapa nulos ganham valor vazio
+    routecheck.RequireEstablishmentScope(t, func(api *gin.RouterGroup) { registerRoutes(api, deps) },
+        routecheck.Options{Exceptions: rotasForaDaUnidade})
+}
+```
+
+- Monta as rotas em `/api/v1` (`routecheck.BasePath`) num roteador cujo primeiro middleware anota a cadeia de handlers de cada rota e para ali: nenhum handler roda.
+- Toda rota com `RequirePermission` ou `RequireRole` na cadeia precisa ter `:establishmentID` no caminho **e** `RequireEstablishmentContext` na cadeia. Ficam de fora as da plataforma (`/api/v1/admin/`, ou `Options.PlatformPrefix`) e as exceções, cada uma com o motivo.
+- Também acusa: exceção que não existe mais ou não confere permissão (a lista não envelhece), e nenhuma rota com permissão (a montagem não chegou às rotas).
+- `routecheck.Problems(register, opts)` devolve a lista em vez de falhar o teste.
+- `FillNilDeps` não preenche interface: o que a montagem exige não nulo (os verificadores do `AuthMiddleware`) o teste passa, ex.: `struct{ security.TokenVersionChecker }{}`.
 
 ## Token de serviço (chamada interna)
 
