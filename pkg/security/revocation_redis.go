@@ -47,10 +47,17 @@ var revocationDegraded = metrics.NewCounter(
 // anterior em vez de derrubar o sistema inteiro. O alerta sobre a métrica é o
 // que impede isso de virar permanente e silencioso.
 //
-// Ausência de chave NÃO é falha: significa que não há revogação registrada, e
-// liberar é a resposta correta. O auth-api grava a versão a cada incremento
-// com TTL maior que a vida máxima do token, então a ausência é informação, não
-// ignorância.
+// # Por que a versão ausente recusa
+//
+// O auth-api garante a chave da versão a cada token que emite, com validade de
+// pelo menos a do refresh, então todo token vivo tem a chave. Ela só falta
+// quando o próprio auth a apagou por não conseguir publicar uma revogação,
+// quando o Redis perdeu dados ou quando alguém a apagou à mão — e nos três
+// casos aceitar valeria "nunca revogado". Por isso a chave ausente, com o Redis
+// respondendo, devolve ErrTokenVersionUnknown e o middleware recusa: o web
+// renova a sessão, e o auth regrava a chave a partir do Postgres. Na blacklist
+// é o contrário: jti ausente é o caso normal (o token não foi deslogado) e
+// libera.
 type RedisRevocationChecker struct {
 	client  *redis.Client
 	service string
@@ -79,18 +86,22 @@ func (c *RedisRevocationChecker) IsTokenBlacklisted(ctx context.Context, jti str
 	return found == 1, nil
 }
 
+// ErrTokenVersionUnknown é a versão do token que não está no Redis, com o Redis
+// respondendo. O AuthMiddleware recusa o token (401) e o web renova a sessão.
+var ErrTokenVersionUnknown = errors.New("token version not published")
+
 // GetUserTokenVersion devolve a versão mínima que um token daquele usuário
 // precisa carregar para ainda valer.
 //
-// Chave ausente devolve 0, que nenhuma versão de token reprova — usuário que
-// nunca teve token revogado passa direto.
+// Chave ausente devolve ErrTokenVersionUnknown (ver RedisRevocationChecker).
+// Falha de leitura devolve 0 sem erro e conta na métrica de degradação.
 func (c *RedisRevocationChecker) GetUserTokenVersion(ctx context.Context, userID string) (int, error) {
 	opCtx, cancel := context.WithTimeout(ctx, revocationOpTimeout)
 	defer cancel()
 
 	version, err := c.client.Get(opCtx, tokenVersionKeyPrefix+userID).Int()
 	if errors.Is(err, redis.Nil) {
-		return 0, nil
+		return 0, ErrTokenVersionUnknown
 	}
 	if err != nil {
 		c.degraded("token_version")

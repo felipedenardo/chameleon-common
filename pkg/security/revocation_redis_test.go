@@ -3,6 +3,7 @@ package security
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/prometheus/client_golang/prometheus/testutil"
@@ -51,16 +52,45 @@ func TestGetUserTokenVersion_LeAVersaoDoAuth(t *testing.T) {
 	require.Equal(t, 3, version)
 }
 
-// Usuário que nunca teve token revogado não tem chave: versão 0 libera qualquer
-// token dele, sem contar como degradação.
-func TestGetUserTokenVersion_SemChaveEZero(t *testing.T) {
+// O auth garante a chave a cada token que emite: sem ela, com o Redis
+// respondendo, a versão é desconhecida e o token não pode valer "nunca
+// revogado". Não é degradação: o Redis respondeu.
+func TestGetUserTokenVersion_SemChaveEDesconhecida(t *testing.T) {
 	checker, _ := newChecker(t)
+
+	_, err := checker.GetUserTokenVersion(context.Background(), "user-sem-chave")
+
+	require.ErrorIs(t, err, ErrTokenVersionUnknown)
+	require.Zero(t, degradedCount(t, "token_version"))
+}
+
+// A chave que o auth apagou (não conseguiu publicar uma revogação) ou que
+// venceu volta a ser desconhecida, mesmo que já tenha existido.
+func TestGetUserTokenVersion_ChaveApagadaOuVencidaEDesconhecida(t *testing.T) {
+	checker, server := newChecker(t)
+	require.NoError(t, server.Set("auth:token_version:apagada", "2"))
+	require.NoError(t, server.Set("auth:token_version:vencida", "2"))
+	server.SetTTL("auth:token_version:vencida", time.Second)
+
+	server.Del("auth:token_version:apagada")
+	server.FastForward(2 * time.Second)
+
+	for _, userID := range []string{"apagada", "vencida"} {
+		_, err := checker.GetUserTokenVersion(context.Background(), userID)
+		require.ErrorIs(t, err, ErrTokenVersionUnknown, userID)
+	}
+}
+
+// A versão zero gravada pelo auth (quem nunca teve sessão revogada) é versão
+// conhecida: não se confunde com a chave ausente.
+func TestGetUserTokenVersion_VersaoZeroGravadaVale(t *testing.T) {
+	checker, server := newChecker(t)
+	require.NoError(t, server.Set("auth:token_version:user-novo", "0"))
 
 	version, err := checker.GetUserTokenVersion(context.Background(), "user-novo")
 
 	require.NoError(t, err)
 	require.Zero(t, version)
-	require.Zero(t, degradedCount(t, "token_version"))
 }
 
 // Valor que não é inteiro é falha de leitura, não ausência: libera e conta.
