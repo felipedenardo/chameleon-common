@@ -13,7 +13,7 @@ algo falha.
 ## O que entra aqui
 
 1. **Mecanismo usado igual por dois ou mais serviços:** como falar com outro serviço, autenticar, gravar, ler fila, medir.
-2. **Nunca decisão de domínio:** preço, status de negócio, regra de um serviço, texto de tela além das mensagens genéricas, acesso a banco de um domínio, repositório concreto. Duas exceções conscientes: `pkg/money`, para o appointment e o sales calcularem exatamente o mesmo desconto, e o plano no token (`RequireActivePlan`, `RequireModule`), que é contrato do token como as permissões.
+2. **Nunca decisão de domínio:** preço, status de negócio, regra de um serviço, texto de tela além das mensagens genéricas, acesso a banco de um domínio, repositório concreto. Duas exceções conscientes: `pkg/money`, para o appointment e o sales calcularem exatamente o mesmo desconto (e o sales e o revenue-sharing repartirem os centavos do mesmo jeito), e o plano no token (`RequireActivePlan`, `RequireModule`), que é contrato do token como as permissões.
 3. **Cada pacote se sustenta sozinho e entra com teste.**
 
 ## Pacotes
@@ -36,7 +36,7 @@ algo falha.
 | `pkg/http` · `pkg/response` | respostas padrão (sucesso, paginação, erro), com mensagens em português | [respostas](docs/design.md#respostas-e-erros) |
 | `pkg/validation` | validação de payload e validadores BR (`br_document`, `br_phone`, `br_zip`) | [respostas](docs/design.md#respostas-e-erros) |
 | `pkg/calendar` | somar meses caindo no mesmo dia, sem transbordar fevereiro; quem decide o dia do ciclo é o serviço dono | — |
-| `pkg/money` | arredondamento e desconto (percentual ou valor fixo): o vocabulário de desconto da plataforma | — |
+| `pkg/money` | arredondamento, desconto (percentual ou valor fixo) e divisão proporcional em centavos que sempre fecha o total | — |
 | `pkg/log` | logger `zerolog` padronizado (serviço, ambiente, nível) | — |
 | `pkg/base` | modelo e DTO base para entidades GORM (id, timestamps) | — |
 

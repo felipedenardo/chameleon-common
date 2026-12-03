@@ -1,9 +1,9 @@
 // Package money centraliza a aritmética de dinheiro do ecossistema.
 //
-// Existe por uma razão só: o resultado de um desconto precisa ser idêntico em
-// todo lugar que o calcule. Duas implementações do mesmo desconto divergem em
-// um centavo mais cedo ou mais tarde, e aí o valor exibido antes de confirmar
-// não bate com o valor cobrado.
+// Existe por uma razão só: o resultado de um desconto, ou de uma divisão em
+// centavos, precisa ser idêntico em todo lugar que o calcule. Duas
+// implementações da mesma conta divergem em um centavo mais cedo ou mais
+// tarde, e aí o valor exibido antes de confirmar não bate com o valor cobrado.
 //
 // Mora na biblioteca compartilhada de propósito: no dia em que um segundo
 // serviço precisar aplicar desconto, ele importa daqui em vez de reimplementar
