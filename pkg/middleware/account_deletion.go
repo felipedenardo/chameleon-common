@@ -16,7 +16,7 @@ import (
 const AccountDeletionHeader = "X-Account-Deletion"
 
 // CodeAccountDeletionUnconfirmed é o código da recusa por falta de comprovante
-// válido: o web pede a confirmação (senha ou Google) de novo.
+// válido: o web pede de novo o código mandado ao celular da conta.
 const CodeAccountDeletionUnconfirmed = "account_deletion_unconfirmed"
 
 type deletionResponse struct {
@@ -28,7 +28,8 @@ type deletionResponse struct {
 // pessoa (/me/forget): além da sessão, exige o comprovante de que ela confirmou
 // a exclusão da conta no auth-api (security.SignAccountDeletionProof), no
 // cabeçalho X-Account-Deletion. Sem isso, qualquer sessão roubada ou um clique
-// por engano apagaria o nome da pessoa e cancelaria o clube dela sem a senha.
+// por engano apagaria o nome da pessoa e cancelaria o clube dela sem o
+// código mandado ao celular da conta.
 //
 // Vai depois do AuthMiddleware, que põe a pessoa da sessão no contexto. O
 // comprovante é conferido com a mesma chave pública do token de usuário, e

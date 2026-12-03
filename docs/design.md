@@ -84,7 +84,8 @@ stock := tenant.Group("/products", middleware.RequireModule("inventory"))
 ### Exclusão da conta: comprovante nas rotas `/me/forget`
 
 As rotas que apagam o dado da própria pessoa exigem, além da sessão, o
-comprovante de que ela confirmou a exclusão no auth (senha ou Google). Assim
+comprovante de que ela confirmou a exclusão no auth (o código mandado ao
+celular da conta). Assim
 uma sessão roubada ou um clique por engano não apagam nada. O comprovante é um
 JWT curto assinado com a chave **privada** do token de usuário, que só o auth
 tem, e conferido com a pública que todo serviço já carrega: nenhuma chamada a
@@ -263,7 +264,7 @@ result, err := circuitbreaker.Execute(cb, func() (Result, error) { return call(c
 
 - **Um breaker por destino:** um serviço fora do ar não pode abrir o circuito de outro.
 - **Conte como falha só transporte e 5xx:** 4xx é resposta legítima.
-- Para outro serviço do ecossistema, use o `servicecall`, que já traz um por dentro. O `circuitbreaker` direto é para dependência externa (Asaas, Meta, Google).
+- Para outro serviço do ecossistema, use o `servicecall`, que já traz um por dentro. O `circuitbreaker` direto é para dependência externa (Asaas, Meta).
 
 ## Transação: UnitOfWork
 

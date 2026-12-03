@@ -24,8 +24,8 @@ const establishmentIDKey = "establishment_id"
 //
 // Os três parâmetros são obrigatórios, e é essa a razão de existir uma função
 // só: já houve uma versão que aceitava nil nos verificadores, e seis serviços
-// subiram assim — deslogar não deslogava, e trocar a senha não derrubava
-// sessão. Nada falhava, só não acontecia. Aqui a única forma de montar a
+// subiram assim — deslogar não deslogava, e sair de todos os aparelhos não
+// derrubava sessão. Nada falhava, só não acontecia. Aqui a única forma de montar a
 // autorização é montá-la completa.
 //
 // Sem conferir a assinatura, a segurança dependeria de nenhum serviço publicar

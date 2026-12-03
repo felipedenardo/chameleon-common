@@ -11,8 +11,8 @@ import (
 )
 
 // AccountDeletionProofTTL é a vida do comprovante de exclusão: o bastante para
-// o web apagar o dado em todos os serviços depois que o auth conferiu a senha,
-// curto para não servir de licença guardada.
+// o web apagar o dado em todos os serviços depois que o auth conferiu o código
+// mandado ao celular da conta, curto para não servir de licença guardada.
 const AccountDeletionProofTTL = 10 * time.Minute
 
 // accountDeletionType separa o comprovante dos tokens de sessão, assinados com
@@ -25,10 +25,10 @@ const accountDeletionType = "deletion"
 var ErrInvalidAccountDeletionProof = errors.New("invalid account deletion proof")
 
 // SignAccountDeletionProof emite o comprovante de que a pessoa confirmou a
-// exclusão da própria conta (senha ou Google): JWT RS256 com typ=deletion, o
-// id dela no sub e vida de AccountDeletionProofTTL. Assinado com a chave
-// PRIVADA do token de usuário, que só o auth-api tem; os serviços conferem com
-// a pública que já carregam (VerifyAccountDeletionProof).
+// exclusão da própria conta (o código mandado ao celular dela): JWT RS256 com
+// typ=deletion, o id dela no sub e vida de AccountDeletionProofTTL. Assinado
+// com a chave PRIVADA do token de usuário, que só o auth-api tem; os serviços
+// conferem com a pública que já carregam (VerifyAccountDeletionProof).
 func SignAccountDeletionProof(userTokenPrivateKey *rsa.PrivateKey, userID string) (string, error) {
 	if userTokenPrivateKey == nil {
 		return "", errors.New("sign account deletion proof: private key not loaded")
