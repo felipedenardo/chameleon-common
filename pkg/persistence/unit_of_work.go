@@ -14,7 +14,7 @@ import (
 
 // Mock exportado (não fica em internal/) porque UnitOfWork é consumido pelos
 // outros repos do ecossistema — cada service não precisa gerar sua própria
-// cópia, importa direto de chameleon-common/pkg/persistence/mocks.
+// cópia, importa direto de estaby-common/pkg/persistence/mocks.
 //
 //go:generate mockgen -source=$GOFILE -destination=mocks/unit_of_work_mock.go -package=mocks -mock_names UnitOfWork=MockUnitOfWork
 type UnitOfWork interface {

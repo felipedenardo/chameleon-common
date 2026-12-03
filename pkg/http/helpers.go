@@ -3,8 +3,8 @@ package http
 import (
 	"context"
 	"errors"
-	"github.com/felipedenardo/chameleon-common/pkg/response"
-	"github.com/felipedenardo/chameleon-common/pkg/validation"
+	"github.com/felipedenardo/estaby-common/pkg/response"
+	"github.com/felipedenardo/estaby-common/pkg/validation"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	zlog "github.com/rs/zerolog/log"

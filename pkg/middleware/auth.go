@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
-	httphelpers "github.com/felipedenardo/chameleon-common/pkg/http"
-	"github.com/felipedenardo/chameleon-common/pkg/security"
+	httphelpers "github.com/felipedenardo/estaby-common/pkg/http"
+	"github.com/felipedenardo/estaby-common/pkg/security"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )

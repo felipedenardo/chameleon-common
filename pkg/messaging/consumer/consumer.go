@@ -19,7 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/aws-sdk-go-v2/service/sqs/types"
-	"github.com/felipedenardo/chameleon-common/pkg/metrics"
+	"github.com/felipedenardo/estaby-common/pkg/metrics"
 	"github.com/rs/zerolog"
 )
 

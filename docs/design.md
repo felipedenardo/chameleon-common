@@ -1,4 +1,4 @@
-# chameleon-common: como funciona e por quê
+# estaby-common: como funciona e por quê
 
 O que cada pacote resolve, como ele se comporta quando algo falha e o contrato
 que ele fixa entre os serviços. Para a lista de pacotes, como usar e como
@@ -6,7 +6,7 @@ publicar uma versão, ver o [README](../README.md).
 
 - [Pipeline de uma requisição autenticada](#pipeline-de-uma-requisição-autenticada)
 - [Autenticação de usuário](#autenticação-de-usuário)
-  - [Plano do Chameleon: `RequireActivePlan` e `RequireModule`](#plano-do-chameleon-requireactiveplan-e-requiremodule)
+  - [Plano do Estaby: `RequireActivePlan` e `RequireModule`](#plano-do-estaby-requireactiveplan-e-requiremodule)
   - [Exclusão da conta: comprovante nas rotas `/me/forget`](#exclusão-da-conta-comprovante-nas-rotas-meforget)
 - [Conferência das rotas: routecheck](#conferência-das-rotas-routecheck)
 - [Token de serviço (chamada interna)](#token-de-serviço-chamada-interna)
@@ -63,7 +63,7 @@ tenant.GET("/stats", middleware.RequirePermission("dashboard.read"), handler)
 - **`RequirePermission`** aceita igualdade exata e curingas (`*`, `appointments.*`); **`RequireRole`** é para perfil fixo (`owner`).
 - **Leitura do contexto no handler:** `middleware.RequireUserID(c)` (o login: quem age, o profissional), `RequireCustomerID(c)` (o cliente nas rotas "meus agendamentos", "minha assinatura": o cadastro dele na barbearia, claim `customer_id`; sem o claim, vale o `sub`), `RequireEstablishmentID(c)`, `RequireUUIDParam(c, "id")`.
 
-### Plano do Chameleon: `RequireActivePlan` e `RequireModule`
+### Plano do Estaby: `RequireActivePlan` e `RequireModule`
 
 O auth-api põe no token de unidade a situação do plano (billing-api):
 `plan_status` (`ok`, `blocked`, `no_contract`) e `plan_modules`. O
@@ -143,29 +143,29 @@ confere com a pública de quem ele confia.
 sequenceDiagram
     participant A as serviço chamador
     participant B as serviço chamado
-    A->>A: SignServiceToken(chave PRIVADA de A, sub="chameleon-a-api", aud="chameleon-b-api")<br/>JWT RS256, typ=service, 2 min
+    A->>A: SignServiceToken(chave PRIVADA de A, sub="estaby-a-api", aud="estaby-b-api")<br/>JWT RS256, typ=service, 2 min
     A->>B: GET /internal/... Authorization: Bearer
     B->>B: lê o sub SEM validar ainda
     B->>B: sub está no mapa de confiança? (não = recusa)
     B->>B: valida a assinatura com a chave PÚBLICA de A, exp, typ=service
-    B->>B: aud é exatamente "chameleon-b-api"? (não = recusa)
+    B->>B: aud é exatamente "estaby-b-api"? (não = recusa)
     B-->>A: resposta
 ```
 
 ```go
 // quem chama (normalmente pelo servicecall, abaixo)
-token, _ := security.SignServiceToken(privateKey, "chameleon-meu-servico", "chameleon-outro-servico")
+token, _ := security.SignServiceToken(privateKey, "estaby-meu-servico", "estaby-outro-servico")
 
 // quem recebe: o próprio nome e em quem confia
-trusted := map[string]*rsa.PublicKey{"chameleon-outro-servico": outroPublicKey}
-internal := api.Group("/internal", middleware.ServiceTokenMiddleware("chameleon-meu-servico", trusted))
+trusted := map[string]*rsa.PublicKey{"estaby-outro-servico": outroPublicKey}
+internal := api.Group("/internal", middleware.ServiceTokenMiddleware("estaby-meu-servico", trusted))
 ```
 
-- Cada serviço tem o seu par de chaves (`make service-keys` no `chameleon-stack`).
+- Cada serviço tem o seu par de chaves (`make service-keys` no `estaby-stack`).
 - Um `sub` fora do mapa é recusado mesmo com assinatura válida contra outra chave. Token de usuário nunca serve no lugar do de serviço (`typ` diferente).
 - **Destinatário (`aud`).** O token leva o nome do serviço chamado, e o middleware recusa token sem `aud`, com `aud` de outro serviço ou com mais de um destino ("service token for another service"). Sem isso, quem recebesse uma chamada poderia repetir o token, nos 2 minutos de vida dele, contra outro serviço que confia no mesmo chamador.
-- O nome é o mesmo dos dois lados: `chameleon-<serviço>-api`. Nome vazio no `ServiceTokenMiddleware` quebra o boot, e token sem `exp` é recusado.
-- Quem confia em quem está em `chameleon-stack/.claude/conventions/go-service-boundaries.md`.
+- O nome é o mesmo dos dois lados: `estaby-<serviço>-api`. Nome vazio no `ServiceTokenMiddleware` quebra o boot, e token sem `exp` é recusado.
+- Quem confia em quem está em `estaby-stack/.claude/conventions/go-service-boundaries.md`.
 
 ## Chamar outro serviço: servicecall
 
@@ -175,7 +175,7 @@ verdade. Um `Caller` por destino, guardado no client de infra do serviço:
 
 ```go
 // nome do breaker, quem chama (sub), o destino (aud), endereço, chave, teto
-caller := servicecall.New("inventory-api-products", "chameleon-purchase-api", "chameleon-inventory-api",
+caller := servicecall.New("inventory-api-products", "estaby-purchase-api", "estaby-inventory-api",
     baseURL, privateKey, 3*time.Second)
 
 status, body, err := caller.Do(ctx, http.MethodGet, "/api/v1/internal/"+id+"/products?product_ids=...", nil)
@@ -189,7 +189,7 @@ products, err := servicecall.Decode[[]product](body) // lê o "data" do envelope
 
 - **Só transporte e 5xx contam como falha** para o circuit breaker. Um 4xx volta como resposta e não abre o circuito.
 - **Quem traduz o status** para as sentinelas da porta do domínio (recusa × fora do ar) é o client de infra de cada serviço.
-- **O destino (`aud`) é fixo por `Caller`:** um client de infra fala sempre com o mesmo serviço. Nos serviços, o pacote `internal/infra/servicehttp` fixa quem chama e recebe o destino (ver `go-messaging.md` no `chameleon-stack`).
+- **O destino (`aud`) é fixo por `Caller`:** um client de infra fala sempre com o mesmo serviço. Nos serviços, o pacote `internal/infra/servicehttp` fixa quem chama e recebe o destino (ver `go-messaging.md` no `estaby-stack`).
 - `subject` ou `audience` vazios no `servicecall.New` quebram o boot.
 
 ## Filas: consumidor, outbox e profundidade
@@ -229,10 +229,10 @@ recusados e a tentar de novo), uma escrita cada.
 
 - **Recusa de vez** (corpo acima de 256 KiB, ou entrada recusada com `SenderFault`) vira `FAILED` e sai do caminho dos outros.
 - **Fila fora** conta mais uma tentativa, e o relay espera antes da próxima passada.
-- **Métricas:** `chameleon_outbox_pending_events` e `chameleon_outbox_failed_events`, rotuladas por `stream` quando o serviço publica em mais de uma fila.
+- **Métricas:** `estaby_outbox_pending_events` e `estaby_outbox_failed_events`, rotuladas por `stream` quando o serviço publica em mais de uma fila.
 
 **Profundidade** (`pkg/messaging/queuedepth`). Lê a fila e a DLQ (descoberta
-pelo `RedrivePolicy`) a cada 30 s e alimenta `chameleon_sqs_messages{queue,state}`,
+pelo `RedrivePolicy`) a cada 30 s e alimenta `estaby_sqs_messages{queue,state}`,
 que os alertas de fila parada e de mensagem na DLQ usam.
 
 Os pacotes de `pkg/messaging` não são importados por nenhum outro pacote
@@ -317,7 +317,7 @@ corpo padrão `{status, message, data, meta, errors}`:
 | `RespondDomainFail` | 400 | a frase de domínio que o serviço escolheu |
 | middleware de auth | 401 / 403 | "Sua sessão expirou…" / "Você não tem permissão…" |
 
-- Como cada serviço escolhe a frase de domínio: `chameleon-stack/.claude/conventions/go-errors.md`.
+- Como cada serviço escolhe a frase de domínio: `estaby-stack/.claude/conventions/go-errors.md`.
 - Mudar uma das mensagens genéricas é mudança no common, com versão nova.
 - `validation.SetupCustomValidator()` registra os validadores BR (`br_document`, `br_phone`, `br_zip`) no engine do Gin. Chame uma vez no bootstrap.
 

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/felipedenardo/chameleon-common/pkg/persistence"
+	"github.com/felipedenardo/estaby-common/pkg/persistence"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )

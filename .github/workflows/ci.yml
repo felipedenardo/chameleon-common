@@ -1,4 +1,4 @@
-# CI com steps inline, em vez de chamar o go-ci.yml do chameleon-devops: este
+# CI com steps inline, em vez de chamar o go-ci.yml do estaby-devops: este
 # repo e publico, e o GitHub so empresta workflow de repo privado para repo
 # privado. Enquanto for assim, mudanca na receita vale nos dois lugares.
 name: CI

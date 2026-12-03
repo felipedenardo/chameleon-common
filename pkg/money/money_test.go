@@ -3,7 +3,7 @@ package money_test
 import (
 	"testing"
 
-	"github.com/felipedenardo/chameleon-common/pkg/money"
+	"github.com/felipedenardo/estaby-common/pkg/money"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/require"
 )

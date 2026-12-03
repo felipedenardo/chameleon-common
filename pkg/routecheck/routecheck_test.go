@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/felipedenardo/chameleon-common/pkg/middleware"
-	"github.com/felipedenardo/chameleon-common/pkg/routecheck"
-	"github.com/felipedenardo/chameleon-common/pkg/security"
+	"github.com/felipedenardo/estaby-common/pkg/middleware"
+	"github.com/felipedenardo/estaby-common/pkg/routecheck"
+	"github.com/felipedenardo/estaby-common/pkg/security"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
@@ -139,7 +139,7 @@ func TestProblems_ComOsMiddlewaresDeVerdade(t *testing.T) {
 		tenant := api.Group("/:establishmentID", auth, middleware.RequireEstablishmentContext(), middleware.RequireActivePlan())
 		tenant.GET("/products", middleware.RequireModule("inventory"), middleware.RequirePermission("inventory.read"), handler)
 		tenant.POST("/me/forget", middleware.RequireAccountDeletionProof(deps.UserTokenKey), handler)
-		api.Group("/internal", middleware.ServiceTokenMiddleware("chameleon-inventory-api", deps.TrustedKeys)).GET("/x", handler)
+		api.Group("/internal", middleware.ServiceTokenMiddleware("estaby-inventory-api", deps.TrustedKeys)).GET("/x", handler)
 	}
 
 	require.Empty(t, routecheck.Problems(register, routecheck.Options{}))

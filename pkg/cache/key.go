@@ -16,7 +16,7 @@ import (
 // subindo a versão, as chaves antigas ficam inalcançáveis e morrem pelo TTL,
 // em vez de serem lidas como um tipo que não são mais.
 const (
-	prefix        = "chameleon"
+	prefix        = "estaby"
 	schemaVersion = "v1"
 )
 
@@ -26,7 +26,7 @@ const (
 // prefixo, outro troca a ordem, e o resultado é cache que nunca acerta e
 // invalidação que não invalida. Aqui a forma é uma só:
 //
-//	chameleon:v1:<domínio>:<entidade>[:<parte>...]
+//	estaby:v1:<domínio>:<entidade>[:<parte>...]
 type Key struct {
 	domain string
 	entity string

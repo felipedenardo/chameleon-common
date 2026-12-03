@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/felipedenardo/chameleon-common/pkg/circuitbreaker"
-	"github.com/felipedenardo/chameleon-common/pkg/security"
+	"github.com/felipedenardo/estaby-common/pkg/circuitbreaker"
+	"github.com/felipedenardo/estaby-common/pkg/security"
 )
 
 // ErrUnavailable é o destino que não respondeu: falha de transporte, timeout,
@@ -42,7 +42,7 @@ type Caller struct {
 // subject é o "sub" do token, o serviço que chama, e precisa bater com a chave
 // pública que o destino tem no seu mapa de confiança. audience é o "aud", o
 // nome do serviço destino, o mesmo que ele passa ao ServiceTokenMiddleware
-// (ex.: "chameleon-establishment-api"). O breaker segue o padrão do
+// (ex.: "estaby-establishment-api"). O breaker segue o padrão do
 // ecossistema: cinco falhas seguidas abrem o circuito, e um teste por vez
 // decide reabrir.
 //

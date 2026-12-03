@@ -1,5 +1,5 @@
 // Package metrics concentra a instrumentação Prometheus dos serviços
-// Chameleon: o registry, os coletores de runtime e os construtores usados
+// Estaby: o registry, os coletores de runtime e os construtores usados
 // pelos serviços para declarar métricas próprias.
 //
 // O registry é próprio do pacote, e não o global do client_golang. Isso

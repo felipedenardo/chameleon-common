@@ -6,23 +6,23 @@ import (
 )
 
 // Métricas dos processos que não atendem HTTP (consumidores de fila, relays).
-// Prefixo chameleon_ porque são convenção nossa, não da comunidade.
+// Prefixo estaby_ porque são convenção nossa, não da comunidade.
 var (
 	jobRuns = NewCounter(
-		"chameleon_job_runs_total",
+		"estaby_job_runs_total",
 		"Total de execuções de uma unidade de trabalho, por resultado.",
 		"job", "result",
 	)
 
 	jobDuration = NewHistogram(
-		"chameleon_job_duration_seconds",
+		"estaby_job_duration_seconds",
 		"Duração de uma unidade de trabalho em segundos.",
 		nil,
 		"job",
 	)
 
 	jobFailures = NewCounter(
-		"chameleon_job_failures_total",
+		"estaby_job_failures_total",
 		"Falhas fora da unidade de trabalho, por etapa do ciclo.",
 		"job", "stage",
 	)

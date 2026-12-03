@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/felipedenardo/chameleon-common/pkg/response"
+	"github.com/felipedenardo/estaby-common/pkg/response"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 )

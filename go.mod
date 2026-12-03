@@ -1,4 +1,4 @@
-module github.com/felipedenardo/chameleon-common
+module github.com/felipedenardo/estaby-common
 
 go 1.26.7
 

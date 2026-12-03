@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/felipedenardo/chameleon-common/pkg/metrics"
+	"github.com/felipedenardo/estaby-common/pkg/metrics"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -104,9 +104,9 @@ func TestObserveClassificaPeloErro(t *testing.T) {
 
 	body := scrape(t, newRouter())
 
-	assert.Contains(t, body, `chameleon_job_runs_total{job="job_ok",result="success"} 1`)
-	assert.Contains(t, body, `chameleon_job_runs_total{job="job_ruim",result="error"} 1`)
-	assert.Contains(t, body, `chameleon_job_duration_seconds_count{job="job_ok"} 1`)
+	assert.Contains(t, body, `estaby_job_runs_total{job="job_ok",result="success"} 1`)
+	assert.Contains(t, body, `estaby_job_runs_total{job="job_ruim",result="error"} 1`)
+	assert.Contains(t, body, `estaby_job_duration_seconds_count{job="job_ok"} 1`)
 }
 
 func TestFailureRegistraFalhaForaDaUnidadeDeTrabalho(t *testing.T) {
@@ -114,7 +114,7 @@ func TestFailureRegistraFalhaForaDaUnidadeDeTrabalho(t *testing.T) {
 
 	body := scrape(t, newRouter())
 
-	assert.Contains(t, body, `chameleon_job_failures_total{job="consumer_x",stage="receive"} 1`)
+	assert.Contains(t, body, `estaby_job_failures_total{job="consumer_x",stage="receive"} 1`)
 }
 
 func TestNewServerExpoeSomenteMetricas(t *testing.T) {

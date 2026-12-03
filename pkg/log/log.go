@@ -5,7 +5,7 @@ import (
 	zlog "github.com/rs/zerolog/log"
 )
 
-// New devolve um logger zerolog padronizado para os serviços Chameleon,
+// New devolve um logger zerolog padronizado para os serviços Estaby,
 // já com o nome do serviço, o ambiente e o nível de log aplicados.
 func New(serviceName, env, level string) zerolog.Logger {
 	zerolog.TimeFieldFormat = zerolog.TimeFormatUnix

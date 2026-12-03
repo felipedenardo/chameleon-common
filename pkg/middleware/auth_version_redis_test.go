@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/felipedenardo/chameleon-common/pkg/middleware"
-	"github.com/felipedenardo/chameleon-common/pkg/security"
+	"github.com/felipedenardo/estaby-common/pkg/middleware"
+	"github.com/felipedenardo/estaby-common/pkg/security"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/redis/go-redis/v9"

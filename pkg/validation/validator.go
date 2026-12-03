@@ -2,7 +2,7 @@ package validation
 
 import (
 	"errors"
-	"github.com/felipedenardo/chameleon-common/pkg/response"
+	"github.com/felipedenardo/estaby-common/pkg/response"
 	"github.com/go-playground/validator/v10"
 	"reflect"
 	"strings"

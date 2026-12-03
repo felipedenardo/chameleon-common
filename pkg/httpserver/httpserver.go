@@ -4,15 +4,15 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/felipedenardo/chameleon-common/pkg/metrics"
-	"github.com/felipedenardo/chameleon-common/pkg/middleware"
+	"github.com/felipedenardo/estaby-common/pkg/metrics"
+	"github.com/felipedenardo/estaby-common/pkg/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
-// Options configura o servidor HTTP padrão dos serviços Chameleon.
+// Options configura o servidor HTTP padrão dos serviços Estaby.
 type Options struct {
 	ServiceName  string
 	Port         string
@@ -36,7 +36,7 @@ func New(logger zerolog.Logger, opts Options, register func(api *gin.RouterGroup
 		metrics.HTTPMiddleware(opts.ServiceName),
 	)
 
-	// Fora do BasePath de propósito: o Kong roteia por /chameleon-<serviço>,
+	// Fora do BasePath de propósito: o Kong roteia por /estaby-<serviço>,
 	// então /metrics na raiz não casa com rota nenhuma e fica inalcançável
 	// pela borda. O Prometheus raspa pela rede interna, pelo nome do container.
 	r.GET(metrics.Path, gin.WrapH(metrics.Handler()))

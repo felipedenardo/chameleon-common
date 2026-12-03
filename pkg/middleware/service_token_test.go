@@ -11,16 +11,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/felipedenardo/chameleon-common/pkg/middleware"
-	"github.com/felipedenardo/chameleon-common/pkg/security"
+	"github.com/felipedenardo/estaby-common/pkg/middleware"
+	"github.com/felipedenardo/estaby-common/pkg/security"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
 )
 
 const (
-	caller   = "chameleon-purchase-api"
-	receiver = "chameleon-inventory-api"
+	caller   = "estaby-purchase-api"
+	receiver = "estaby-inventory-api"
 )
 
 func rsaKey(t *testing.T) *rsa.PrivateKey {
@@ -55,8 +55,8 @@ func signRS256(t *testing.T, key *rsa.PrivateKey, claims jwt.MapClaims) string {
 	return raw
 }
 
-// callInternal chama uma rota interna de chameleon-inventory-api protegida
-// pelo middleware, que confia só em chameleon-purchase-api com a chave
+// callInternal chama uma rota interna de estaby-inventory-api protegida
+// pelo middleware, que confia só em estaby-purchase-api com a chave
 // trusted, e devolve o status e a mensagem de recusa.
 func callInternal(t *testing.T, trusted *rsa.PublicKey, authorization string) (int, string) {
 	t.Helper()
@@ -116,7 +116,7 @@ func TestServiceTokenMiddleware_Recusa(t *testing.T) {
 	require.NoError(t, err)
 	// Token que o purchase assinou de verdade para outro destino: quem o
 	// recebeu não pode repeti-lo aqui.
-	forAnotherService, err := security.SignServiceToken(key, caller, "chameleon-sales-api")
+	forAnotherService, err := security.SignServiceToken(key, caller, "estaby-sales-api")
 	require.NoError(t, err)
 
 	cases := []struct {
@@ -127,7 +127,7 @@ func TestServiceTokenMiddleware_Recusa(t *testing.T) {
 		{"sem cabeçalho", "", "service token required"},
 		{"esquema que não é Bearer", "Basic dXNlcjpzZW5oYQ==", "service token required"},
 		{"lixo no lugar do token", "Bearer nao-e-um-jwt", "invalid service token"},
-		{"serviço fora do mapa", "Bearer " + signRS256(t, other, serviceClaims("chameleon-intruso-api", "service", valid)), "untrusted service"},
+		{"serviço fora do mapa", "Bearer " + signRS256(t, other, serviceClaims("estaby-intruso-api", "service", valid)), "untrusted service"},
 		{"token sem sub", "Bearer " + signRS256(t, key, withClaim(good, "sub", nil)), "untrusted service"},
 		{"nome de serviço confiável assinado com outra chave", "Bearer " + signRS256(t, other, good), "invalid service token"},
 		{"alg none", "Bearer " + unsigned, "invalid service token"},
@@ -138,7 +138,7 @@ func TestServiceTokenMiddleware_Recusa(t *testing.T) {
 		{"sem aud", "Bearer " + signRS256(t, key, withClaim(good, "aud", nil)), "service token for another service"},
 		{"aud vazio", "Bearer " + signRS256(t, key, withClaim(good, "aud", "")), "service token for another service"},
 		{"assinado para outro serviço", "Bearer " + forAnotherService, "service token for another service"},
-		{"aud com este e mais um", "Bearer " + signRS256(t, key, withClaim(good, "aud", []string{receiver, "chameleon-sales-api"})), "service token for another service"},
+		{"aud com este e mais um", "Bearer " + signRS256(t, key, withClaim(good, "aud", []string{receiver, "estaby-sales-api"})), "service token for another service"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

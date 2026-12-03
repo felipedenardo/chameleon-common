@@ -13,11 +13,11 @@ import (
 // assinado pela chave PRIVADA do serviço chamador — protege rotas internas
 // service-to-service. Emitido por security.SignServiceToken do lado que chama.
 //
-// self é o nome deste serviço (ex.: "chameleon-establishment-api"): o token
+// self é o nome deste serviço (ex.: "estaby-establishment-api"): o token
 // precisa ter exatamente ele no aud. Sem isso, quem recebesse uma chamada
 // poderia repetir o token contra outro serviço que confia no mesmo chamador.
 //
-// trustedKeys mapeia o subject esperado (ex.: "chameleon-auth-api") pra chave
+// trustedKeys mapeia o subject esperado (ex.: "estaby-auth-api") pra chave
 // pública correspondente; um token cujo `sub` não estiver no mapa é rejeitado,
 // mesmo que a assinatura seja válida contra outra chave qualquer.
 func ServiceTokenMiddleware(self string, trustedKeys map[string]*rsa.PublicKey) gin.HandlerFunc {

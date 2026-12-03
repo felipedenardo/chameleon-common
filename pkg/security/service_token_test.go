@@ -28,7 +28,7 @@ func TestSignServiceToken_AssinaRS256ComOContrato(t *testing.T) {
 	key := newKey(t)
 	before := time.Now().Unix()
 
-	raw, err := SignServiceToken(key, "chameleon-purchase-api", "chameleon-inventory-api")
+	raw, err := SignServiceToken(key, "estaby-purchase-api", "estaby-inventory-api")
 	require.NoError(t, err)
 
 	token, err := jwt.Parse(raw, func(*jwt.Token) (any, error) { return &key.PublicKey, nil })
@@ -36,8 +36,8 @@ func TestSignServiceToken_AssinaRS256ComOContrato(t *testing.T) {
 	require.Equal(t, jwt.SigningMethodRS256.Alg(), token.Method.Alg())
 	claims := token.Claims.(jwt.MapClaims)
 	require.Equal(t, "service", claims["typ"])
-	require.Equal(t, "chameleon-purchase-api", claims["sub"])
-	require.Equal(t, "chameleon-inventory-api", claims["aud"])
+	require.Equal(t, "estaby-purchase-api", claims["sub"])
+	require.Equal(t, "estaby-inventory-api", claims["aud"])
 	iat, exp := int64(claims["iat"].(float64)), int64(claims["exp"].(float64))
 	require.GreaterOrEqual(t, iat, before)
 	require.Equal(t, int64(120), exp-iat, "vida de 2 minutos")
@@ -46,7 +46,7 @@ func TestSignServiceToken_AssinaRS256ComOContrato(t *testing.T) {
 // Assinado com a chave de um serviço, não vale contra a de outro: é o que
 // impede um serviço comprometido de falar em nome de outro.
 func TestSignServiceToken_NaoValeContraAChaveDeOutroServico(t *testing.T) {
-	raw, err := SignServiceToken(newKey(t), "chameleon-sales-api", "chameleon-inventory-api")
+	raw, err := SignServiceToken(newKey(t), "estaby-sales-api", "estaby-inventory-api")
 	require.NoError(t, err)
 
 	other := newKey(t)
@@ -56,7 +56,7 @@ func TestSignServiceToken_NaoValeContraAChaveDeOutroServico(t *testing.T) {
 }
 
 func TestSignServiceToken_SemChaveEErro(t *testing.T) {
-	_, err := SignServiceToken(nil, "chameleon-sales-api", "chameleon-inventory-api")
+	_, err := SignServiceToken(nil, "estaby-sales-api", "estaby-inventory-api")
 
 	require.Error(t, err)
 }
@@ -66,10 +66,10 @@ func TestSignServiceToken_SemChaveEErro(t *testing.T) {
 func TestSignServiceToken_SemSubjectOuSemAudienceEErro(t *testing.T) {
 	key := newKey(t)
 
-	_, err := SignServiceToken(key, "", "chameleon-inventory-api")
+	_, err := SignServiceToken(key, "", "estaby-inventory-api")
 	require.Error(t, err)
 
-	_, err = SignServiceToken(key, "chameleon-sales-api", "")
+	_, err = SignServiceToken(key, "estaby-sales-api", "")
 	require.Error(t, err)
 }
 

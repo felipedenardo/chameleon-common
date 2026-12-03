@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	httphelpers "github.com/felipedenardo/chameleon-common/pkg/http"
-	"github.com/felipedenardo/chameleon-common/pkg/response"
-	"github.com/felipedenardo/chameleon-common/pkg/security"
+	httphelpers "github.com/felipedenardo/estaby-common/pkg/http"
+	"github.com/felipedenardo/estaby-common/pkg/response"
+	"github.com/felipedenardo/estaby-common/pkg/security"
 	"github.com/gin-gonic/gin"
 )
 

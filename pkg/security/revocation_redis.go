@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/felipedenardo/chameleon-common/pkg/metrics"
+	"github.com/felipedenardo/estaby-common/pkg/metrics"
 	"github.com/redis/go-redis/v9"
 )
 

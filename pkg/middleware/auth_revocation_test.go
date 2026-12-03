@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/felipedenardo/chameleon-common/pkg/security"
+	"github.com/felipedenardo/estaby-common/pkg/security"
 	"github.com/gin-gonic/gin"
 )
 

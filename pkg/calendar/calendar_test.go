@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/felipedenardo/chameleon-common/pkg/calendar"
+	"github.com/felipedenardo/estaby-common/pkg/calendar"
 	"github.com/stretchr/testify/require"
 )
 

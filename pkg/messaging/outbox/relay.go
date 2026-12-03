@@ -15,7 +15,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/aws-sdk-go-v2/service/sqs/types"
-	"github.com/felipedenardo/chameleon-common/pkg/metrics"
+	"github.com/felipedenardo/estaby-common/pkg/metrics"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 )
@@ -39,7 +39,7 @@ const (
 // Eventos esperando a fila. É o sinal mais honesto do padrão: se o relay
 // parar, nada dá erro — a tabela só cresce em silêncio.
 var pendingGauge = metrics.NewGauge(
-	"chameleon_outbox_pending_events",
+	"estaby_outbox_pending_events",
 	"Eventos no outbox aguardando publicacao, por destino.",
 	"stream",
 )
@@ -47,7 +47,7 @@ var pendingGauge = metrics.NewGauge(
 // Eventos que a fila recusou de vez. Saíram do caminho dos outros, mas quem
 // consome nunca soube deles: acima de zero, alguém precisa olhar.
 var failedGauge = metrics.NewGauge(
-	"chameleon_outbox_failed_events",
+	"estaby_outbox_failed_events",
 	"Eventos no outbox que a fila recusou de vez, por destino.",
 	"stream",
 )

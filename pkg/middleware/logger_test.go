@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/felipedenardo/chameleon-common/pkg/middleware"
+	"github.com/felipedenardo/estaby-common/pkg/middleware"
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"

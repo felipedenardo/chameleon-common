@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/felipedenardo/chameleon-common/pkg/cache"
+	"github.com/felipedenardo/estaby-common/pkg/cache"
 	"github.com/stretchr/testify/require"
 )
 
@@ -45,11 +45,11 @@ func TestResolve_ErroDoBuildSobe(t *testing.T) {
 // mesma string que a leitura montou.
 func TestKey_Forma(t *testing.T) {
 	require.Equal(t,
-		"chameleon:v1:establishment:schedule-config:est-1",
+		"estaby:v1:establishment:schedule-config:est-1",
 		cache.NewKey("establishment", "schedule-config", "est-1").String())
 
 	require.Equal(t,
-		"chameleon:v1:catalog:scheduling-context:est-1:g7",
+		"estaby:v1:catalog:scheduling-context:est-1:g7",
 		cache.NewKey("catalog", "scheduling-context", "est-1").WithGeneration(7).String())
 }
 
@@ -84,5 +84,5 @@ func TestKey_NaoMutaAOrigem(t *testing.T) {
 	_ = base.With("a")
 	_ = base.WithSet([]string{"b"})
 
-	require.Equal(t, "chameleon:v1:catalog:servicos:est-1", base.String())
+	require.Equal(t, "estaby:v1:catalog:servicos:est-1", base.String())
 }

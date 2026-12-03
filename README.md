@@ -1,6 +1,6 @@
-# chameleon-common
+# estaby-common
 
-Biblioteca Go compartilhada pelos microsserviços do ecossistema Chameleon.
+Biblioteca Go compartilhada pelos microsserviços do ecossistema Estaby.
 Guarda a **infraestrutura** que todo serviço precisa igual (autenticação de
 usuário e de serviço, servidor HTTP, respostas de erro, chamada entre
 serviços, filas, circuit breaker, transação, cache, métricas), para que cada
@@ -43,7 +43,7 @@ algo falha.
 ## Como usar num serviço
 
 ```bash
-GOPROXY=direct go get github.com/felipedenardo/chameleon-common@latest   # grava a última tag no go.mod
+GOPROXY=direct go get github.com/felipedenardo/estaby-common@latest   # grava a última tag no go.mod
 ```
 
 ```go
@@ -56,21 +56,21 @@ srv := httpserver.New(logger, httpserver.Options{
 })
 ```
 
-- **O caminho mais curto é copiar o bootstrap de um serviço existente.** A montagem com fx está em `go-fx-wiring.md`, e as regras de uso (servicecall em toda chamada a outro serviço, UnitOfWork, outbox) nas convenções do `chameleon-stack` (`.claude/conventions/`).
+- **O caminho mais curto é copiar o bootstrap de um serviço existente.** A montagem com fx está em `go-fx-wiring.md`, e as regras de uso (servicecall em toda chamada a outro serviço, UnitOfWork, outbox) nas convenções do `estaby-stack` (`.claude/conventions/`).
 - **Em teste:** `persistence.NewNoopUnitOfWork()` roda a transação sem banco, e `routecheck` confere as rotas da unidade.
 
 ## Versionamento e release
 
 SemVer por tag Git. Cada serviço fixa uma versão no `go.mod`, nunca a branch.
-O `go.work` do `chameleon-stack` liga o código local para desenvolvimento, mas
+O `go.work` do `estaby-stack` liga o código local para desenvolvimento, mas
 o Docker não usa o workspace: **mudança aqui só chega aos serviços com tag
 publicada**.
 
 ```bash
 git tag -a v0.45.0 -m "..." && git push origin master v0.45.0
-../chameleon-stack/scripts/bump-common.sh v0.45.0   # sobe a versão em todos os serviços
+../estaby-stack/scripts/bump-common.sh v0.45.0   # sobe a versão em todos os serviços
 ```
 
-- O script roda `go get` e `go mod tidy` em cada serviço, com `GOPROXY=direct`, porque o proxy público pode levar minutos para ver a tag nova. Num serviço só: `GOPROXY=direct go get github.com/felipedenardo/chameleon-common@v0.45.0 && go mod tidy`.
+- O script roda `go get` e `go mod tidy` em cada serviço, com `GOPROXY=direct`, porque o proxy público pode levar minutos para ver a tag nova. Num serviço só: `GOPROXY=direct go get github.com/felipedenardo/estaby-common@v0.45.0 && go mod tidy`.
 - Mudança no formato de um token vale para todos ao mesmo tempo: os serviços sobem juntos.
-- O CI (`.github/workflows/ci.yml`) roda lint, `govulncheck`, testes e build em todo pull request. Os passos estão escritos aqui mesmo, e não no workflow do `chameleon-devops`: este repositório é público, e o GitHub só empresta workflow de repositório privado para repositório privado.
+- O CI (`.github/workflows/ci.yml`) roda lint, `govulncheck`, testes e build em todo pull request. Os passos estão escritos aqui mesmo, e não no workflow do `estaby-devops`: este repositório é público, e o GitHub só empresta workflow de repositório privado para repositório privado.
