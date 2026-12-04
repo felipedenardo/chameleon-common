@@ -257,6 +257,15 @@ func RequireUUIDParam(c *gin.Context, paramName string) (string, bool) {
 // RequireEstablishmentContext is a middleware that enforces tenant boundaries.
 // Regular users must carry an establishment_id in the token that matches the
 // establishment_id in the route. Platform admins act on the tenant in the route.
+//
+// RequireEstablishmentContext, RequireRole e RequirePermission não são
+// embutidas em quem chama (noinline): o routecheck acha estes middlewares na
+// cadeia do gin pelo nome do fechamento que devolvem (RequirePermission.func1).
+// Embutida, a função dá ao fechamento o nome de quem chama, e a conferência de
+// rotas deixa de enxergá-la; se o compilador embute ou não muda com a versão
+// do Go.
+//
+//go:noinline
 func RequireEstablishmentContext() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Identificador de tenant na rota: o establishment_id imutavel. A
@@ -313,6 +322,10 @@ func hasPlatformAccess(c *gin.Context) bool {
 }
 
 // RequireRole validates whether the user's role matches one of the allowed roles.
+//
+// Não é embutida em quem chama: ver RequireEstablishmentContext.
+//
+//go:noinline
 func RequireRole(roles ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, ok := c.Get("role")
@@ -358,6 +371,10 @@ func GetPermissions(c *gin.Context) ([]string, bool) {
 
 // RequirePermission validates whether the user has at least one of the allowed permissions.
 // Supports exact match and wildcards in the granted permissions (e.g. "*" or "appointments.*").
+//
+// Não é embutida em quem chama: ver RequireEstablishmentContext.
+//
+//go:noinline
 func RequirePermission(permissions ...string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		granted, ok := GetPermissions(c)
