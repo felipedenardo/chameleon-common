@@ -32,6 +32,10 @@ const establishmentIDKey = "establishment_id"
 // porta além do Kong: quem alcançasse a rede interna forjaria qualquer token,
 // com qualquer sub e qualquer permissão. Só o auth-api tem a chave privada,
 // então nenhum serviço que valida consegue emitir.
+//
+// Não é embutida em quem chama: ver RequireEstablishmentContext.
+//
+//go:noinline
 func AuthMiddleware(
 	userTokenPublicKey *rsa.PublicKey,
 	blacklistTokenChecker security.BlacklistTokenChecker,
@@ -258,12 +262,13 @@ func RequireUUIDParam(c *gin.Context, paramName string) (string, bool) {
 // Regular users must carry an establishment_id in the token that matches the
 // establishment_id in the route. Platform admins act on the tenant in the route.
 //
-// RequireEstablishmentContext, RequireRole e RequirePermission não são
-// embutidas em quem chama (noinline): o routecheck acha estes middlewares na
-// cadeia do gin pelo nome do fechamento que devolvem (RequirePermission.func1).
-// Embutida, a função dá ao fechamento o nome de quem chama, e a conferência de
-// rotas deixa de enxergá-la; se o compilador embute ou não muda com a versão
-// do Go.
+// Os middlewares que os testes de rota procuram (AuthMiddleware,
+// RequireEstablishmentContext, RequireRole, RequirePermission e
+// RequireAccountDeletionProof) não são embutidos em quem chama (noinline): o
+// routecheck e os testes de rota dos serviços acham cada um na cadeia do gin
+// pelo nome do fechamento que devolve (RequirePermission.func1). Embutido, o
+// fechamento ganha o nome de quem chama e some da conferência; se o
+// compilador embute ou não muda com a versão do Go.
 //
 //go:noinline
 func RequireEstablishmentContext() gin.HandlerFunc {

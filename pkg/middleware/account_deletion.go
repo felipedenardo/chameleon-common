@@ -35,6 +35,10 @@ type deletionResponse struct {
 // comprovante é conferido com a mesma chave pública do token de usuário, e
 // precisa ser typ=deletion, estar no prazo e ser da mesma pessoa da sessão.
 // Recusa com 403 e o código CodeAccountDeletionUnconfirmed; sem sessão, 401.
+//
+// Não é embutida em quem chama: ver RequireEstablishmentContext.
+//
+//go:noinline
 func RequireAccountDeletionProof(userTokenPublicKey *rsa.PublicKey) gin.HandlerFunc {
 	if userTokenPublicKey == nil {
 		panic("middleware.RequireAccountDeletionProof: chave pública do token de usuário é obrigatória")
